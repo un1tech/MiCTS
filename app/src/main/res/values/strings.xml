@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">MiCTS</string>
+    <string name="app_name">MiCTS Bubble</string>
     <string name="tile_label">Circle to Search</string>
     <string name="xposed_description">Trigger Circle to Search on any Android 9–16 device</string>
     <string name="title_activity_settings">Settings</string>
@@ -35,4 +35,64 @@
     <string name="spanish" translatable="false">Español</string>
     <string name="turkish" translatable="false">Türkçe</string>
     <string name="vietnamese" translatable="false">Việt Nam</string>
+
+    <string name="bubble_section">Floating bubble</string>
+    <string name="bubble_enabled">Show floating bubble</string>
+    <string name="bubble_enabled_desc">A small button that stays on screen and triggers Circle to Search with one tap. Drag it to move, long press to hide it.</string>
+    <string name="bubble_permission_needed">Allow &quot;Display over other apps&quot; for this app first</string>
+    <string name="bubble_hidden">Bubble hidden. Turn it back on from the app settings</string>
+    <string name="bubble_channel_name">Floating bubble</string>
+    <string name="bubble_channel_description">Keeps the floating bubble running</string>
+    <string name="bubble_notification_title">Floating bubble is on</string>
+    <string name="bubble_notification_text">Tap the bubble to open Circle to Search</string>
+    <string name="bubble_notification_hide">Hide bubble</string>
+    <string name="bubble_notification_diagnostics">Diagnostics</string>
+    <string name="trigger_ok">Circle to Search triggered</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="diagnostics_desc">Checks what Circle to Search needs and tells you what to fix</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_run_test">Try now</string>
+    <string name="diagnostics_last_result">Last attempt</string>
+    <string name="diagnostics_never">Not tried yet</string>
+    <string name="diagnostics_last_ok">Succeeded</string>
+    <string name="diagnostics_last_fail">Failed: %1$s</string>
+    <string name="diagnostics_fix">Fix</string>
+    <string name="check_overlay">Display over other apps</string>
+    <string name="check_overlay_ok">Allowed</string>
+    <string name="check_overlay_fail">Not allowed. The floating bubble cannot appear without it</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_notifications_ok">Allowed</string>
+    <string name="check_notifications_fail">Not allowed. The bubble keeps working, but its notification is hidden</string>
+    <string name="check_google_installed">Google app</string>
+    <string name="check_google_installed_ok">Installed, version %1$s</string>
+    <string name="check_google_installed_fail">Not installed</string>
+    <string name="check_google_outdated">Google app version</string>
+    <string name="check_google_outdated_ok">New enough, version %1$s</string>
+    <string name="check_google_outdated_fail">Too old (%1$s). Update the Google app</string>
+    <string name="check_assistant">Google is the default assistant</string>
+    <string name="check_assistant_ok">Yes</string>
+    <string name="check_assistant_fail">No. Set Google as the default assistant app</string>
+    <string name="check_vis">System voice interaction service</string>
+    <string name="check_vis_ok">Available</string>
+    <string name="check_vis_fail">Not available on this device</string>
+    <string name="check_battery">Battery restriction on Google</string>
+    <string name="check_battery_ok">No restriction</string>
+    <string name="check_battery_fail">Google is restricted. Set it to &quot;No restrictions&quot;</string>
+    <string name="check_cts">Circle to Search on this device</string>
+    <string name="check_cts_unknown">Unknown until the first attempt</string>
+    <string name="check_cts_ok">Worked on the last attempt</string>
+    <string name="check_cts_fail">Last attempt failed: %1$s</string>
+    <string name="fail_google_missing">Google app is not installed. Install it from Play Store</string>
+    <string name="fail_google_outdated">Google app is out of date. Update it from Play Store</string>
+    <string name="fail_not_default_assistant">Google is not the default assistant. Choose Google as the default assistant app</string>
+    <string name="fail_vis_unavailable">The system voice interaction service is not available on this device</string>
+    <string name="fail_battery_restricted">Google is restricted by battery settings. Set it to &quot;No restrictions&quot;</string>
+    <string name="fail_not_enabled">Circle to Search is not enabled for this device. Update the Google app; on some devices it needs root plus the Device spoof option</string>
+    <string name="shortcut_trigger_short">Circle to Search</string>
+    <string name="shortcut_trigger_long">Trigger Circle to Search</string>
+    <string name="widget_label">Search bubble</string>
+    <string name="widget_description">Trigger Circle to Search</string>
+    <string name="about_credit">A fork of MiCTS by parallelcc, licensed GPL-3.0.</string>
+    <string name="about_changes">Added in this fork: floating bubble, complete Arabic, specific failure messages, diagnostics screen, home screen shortcut, 1x1 widget and automation intents.</string>
+    <string name="about_source">Source code</string>
 </resources>

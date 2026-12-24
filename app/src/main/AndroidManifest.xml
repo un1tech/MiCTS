@@ -2,6 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <queries>
+        <package android:name="com.google.android.googlequicksearchbox" />
+    </queries>
+
     <application
         android:name=".MainApplication"
         android:description="@string/xposed_description"
@@ -39,6 +49,34 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <activity
+            android:name=".ui.activity.TriggerActivity"
+            android:exported="true"
+            android:theme="@style/Theme.App.Transparent"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".trigger" >
+            <intent-filter>
+                <action android:name="com.parallelc.micts.action.TRIGGER" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.activity.DiagnosticsActivity"
+            android:exported="false"
+            android:label="@string/diagnostics_title" />
+
+        <service
+            android:name=".overlay.BubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating bubble that triggers Circle to Search" />
+        </service>
+
         <service
             android:name=".LaunchTileService"
             android:exported="true"
@@ -49,5 +87,28 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".receiver.TriggerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.parallelc.micts.action.TRIGGER" />
+                <action android:name="com.parallelc.micts.action.SHOW_BUBBLE" />
+                <action android:name="com.parallelc.micts.action.HIDE_BUBBLE" />
+                <action android:name="com.parallelc.micts.action.TOGGLE_BUBBLE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.TriggerWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trigger_info" />
+        </receiver>
     </application>
 </manifest>

@@ -16,7 +16,6 @@ apksign {
 
 val repo = jgit.repo()
 val commitCount = (repo?.commitCount("refs/remotes/origin/main") ?: 1)
-val latestTag = repo?.latestTag?.removePrefix("v") ?: "1.0"
 
 android {
     namespace = "com.parallelc.micts"
@@ -26,7 +25,7 @@ android {
         minSdk = 28
         targetSdk = 36
         versionCode = commitCount
-        versionName = latestTag
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -49,10 +48,12 @@ android {
     flavorDimensions += "app"
 
     productFlavors {
+        // The fork. Own applicationId, name and icon so it installs next to upstream MiCTS.
         create("MiCTS") {
             dimension = "app"
-            applicationId = "com.parallelc.micts"
-            buildConfigField("String", "APP_NAME", "\"MiCTS\"")
+            applicationId = "com.un1tech.mictsbubble"
+            buildConfigField("String", "APP_NAME", "\"MiCTS Bubble\"")
+            buildConfigField("boolean", "UPSTREAM_TRIGGER", "true")
         }
 
         create("VISTrigger") {
@@ -62,6 +63,7 @@ android {
             resValue("string", "tile_label", "VIS")
             resValue("string", "xposed_description", "Trigger Voice Interaction Service on any Android 9–16 device")
             buildConfigField("String", "APP_NAME", "\"VISTrigger\"")
+            buildConfigField("boolean", "UPSTREAM_TRIGGER", "false")
         }
     }
 
@@ -79,7 +81,7 @@ androidComponents {
             val vName = output.versionName.get()
             val vCode = output.versionCode.get()
 
-            output.outputFileName.set("MiCTS_${vName}_${vCode}_${variant.name}.apk")
+            output.outputFileName.set("MiCTSBubble_${vName}_${vCode}_${variant.name}.apk")
         }
     }
 }

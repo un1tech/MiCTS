@@ -35,7 +35,7 @@ class ModuleMain : XposedModule() {
     override fun onSystemServerStarting(param: SystemServerStartingParam) {
         super.onSystemServerStarting(param)
 
-        if (BuildConfig.APP_NAME == "MiCTS") {
+        if (BuildConfig.UPSTREAM_TRIGGER) {
             if (TriggerService.getSupportedServices().contains(TriggerService.CSHelper)) {
                 runCatching {
                     VIMSHooker.hook(param)

@@ -2,6 +2,9 @@ package com.parallelc.micts.ui.activity
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -66,6 +71,7 @@ import com.parallelc.micts.config.AppConfig
 import com.parallelc.micts.config.Language
 import com.parallelc.micts.config.TriggerService
 import com.parallelc.micts.config.XposedConfig
+import com.parallelc.micts.overlay.BubbleService
 import com.parallelc.micts.ui.theme.MiCTSTheme
 import com.parallelc.micts.ui.viewmodel.SettingsViewModel
 import kotlin.system.exitProcess
@@ -186,13 +192,33 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             },
             text = {
-                Text(buildAnnotatedString {
-                    withLink(LinkAnnotation.Url(url = "https://github.com/parallelcc/micts")) {
-                        withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                            append("https://github.com/parallelcc/micts")
+                val sourceLabel = stringResource(R.string.about_source)
+                Column {
+                    Text(stringResource(R.string.about_credit))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(stringResource(R.string.about_changes))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append(sourceLabel + ": ")
+                            }
+                            withLink(LinkAnnotation.Url(url = "https://github.com/parallelcc/micts")) {
+                                withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.primary)) {
+                                    append("github.com/parallelcc/micts")
+                                }
+                            }
+                            withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append("\n")
+                            }
+                            withLink(LinkAnnotation.Url(url = "https://github.com/un1tech/MiCTS")) {
+                                withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.primary)) {
+                                    append("github.com/un1tech/MiCTS")
+                                }
+                            }
                         }
-                    }
-                })
+                    )
+                }
             },
             confirmButton = {},
             modifier = Modifier.fillMaxWidth(0.9f)
@@ -265,6 +291,69 @@ fun SettingsPage(
         ListItem(
             headlineContent = {
                 Text(
+                    text = stringResource(R.string.bubble_section),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        )
+
+        val bubbleContext = LocalContext.current
+        var bubbleEnabled by remember { mutableStateOf(BubbleService.isEnabled(bubbleContext)) }
+
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.bubble_enabled)) },
+            supportingContent = { Text(stringResource(R.string.bubble_enabled_desc)) },
+            trailingContent = {
+                Switch(
+                    checked = bubbleEnabled,
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            if (Settings.canDrawOverlays(bubbleContext)) {
+                                BubbleService.setEnabled(bubbleContext, true)
+                                BubbleService.start(bubbleContext)
+                                bubbleEnabled = true
+                            } else {
+                                runCatching {
+                                    bubbleContext.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:" + bubbleContext.packageName)
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                                Toast.makeText(
+                                    bubbleContext,
+                                    bubbleContext.getString(R.string.bubble_permission_needed),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } else {
+                            BubbleService.stop(bubbleContext)
+                            BubbleService.setEnabled(bubbleContext, false)
+                            bubbleEnabled = false
+                        }
+                    }
+                )
+            }
+        )
+
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.diagnostics)) },
+            supportingContent = { Text(stringResource(R.string.diagnostics_desc)) },
+            modifier = Modifier.clickable {
+                runCatching {
+                    bubbleContext.startActivity(
+                        Intent(bubbleContext, DiagnosticsActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+        )
+
+        ListItem(
+            headlineContent = {
+                Text(
                     text = stringResource(R.string.module_settings),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
@@ -300,7 +389,7 @@ fun SettingsPage(
             return@Column
         }
 
-        if (BuildConfig.APP_NAME == "MiCTS") {
+        if (BuildConfig.UPSTREAM_TRIGGER) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.system_trigger_service)) },
                 trailingContent = {

@@ -23,6 +23,8 @@ import com.parallelc.micts.config.AppConfig.KEY_DEFAULT_DELAY
 import com.parallelc.micts.config.AppConfig.KEY_TILE_DELAY
 import com.parallelc.micts.config.AppConfig.KEY_VIBRATE
 import com.parallelc.micts.module
+import com.parallelc.micts.trigger.TriggerEngine
+import com.parallelc.micts.trigger.TriggerResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -34,7 +36,7 @@ const val LOG_TAG = BuildConfig.APP_NAME
 fun triggerCircleToSearch(entryPoint: Int, context: Context?, vibrate: Boolean): Boolean {
     val result =  runCatching {
         val bundle = Bundle()
-        if (BuildConfig.APP_NAME == "MiCTS") {
+        if (BuildConfig.UPSTREAM_TRIGGER) {
             bundle.putLong("invocation_time_ms", SystemClock.elapsedRealtime())
             bundle.putInt("omni.entry_point", entryPoint)
             bundle.putBoolean("micts_trigger", true)
@@ -77,8 +79,9 @@ class MainActivity : ComponentActivity() {
         if (delayMs > 0) {
             delay(delayMs)
         }
-        if (!triggerCircleToSearch(1, this, vibrate)) {
-            Toast.makeText(this, getString(R.string.trigger_failed), Toast.LENGTH_SHORT).show()
+        val result = TriggerEngine.trigger(this, vibrate)
+        if (result is TriggerResult.Failure) {
+            Toast.makeText(this, getString(TriggerEngine.messageRes(result.reason)), Toast.LENGTH_LONG).show()
         }
         finish()
     }

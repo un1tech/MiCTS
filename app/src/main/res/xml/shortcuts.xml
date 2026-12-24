@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
+        android:shortcutId="trigger"
+        android:enabled="true"
+        android:icon="@drawable/ic_bubble_notification"
+        android:shortcutShortLabel="@string/shortcut_trigger_short"
+        android:shortcutLongLabel="@string/shortcut_trigger_long">
+        <intent
+            android:action="com.parallelc.micts.action.TRIGGER"
+            android:targetPackage="com.un1tech.mictsbubble"
+            android:targetClass="com.parallelc.micts.ui.activity.TriggerActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="diagnostics"
+        android:enabled="true"
+        android:icon="@drawable/ic_settings"
+        android:shortcutShortLabel="@string/diagnostics_title"
+        android:shortcutLongLabel="@string/diagnostics_desc">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.un1tech.mictsbubble"
+            android:targetClass="com.parallelc.micts.ui.activity.DiagnosticsActivity" />
+    </shortcut>
+    <shortcut
         android:shortcutId="app_settings"
         android:enabled="true"
         android:icon="@drawable/ic_settings"
@@ -8,7 +30,7 @@
         android:shortcutLongLabel="@string/title_activity_settings">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.parallelc.micts"
+            android:targetPackage="com.un1tech.mictsbubble"
             android:targetClass="com.parallelc.micts.ui.activity.SettingsActivity" />
     </shortcut>
 </shortcuts>
