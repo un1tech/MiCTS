@@ -42,16 +42,18 @@ class BubbleMenu(
     fun show(anchorX: Int, anchorY: Int, anchorSize: Int, anchorOnRight: Boolean) {
         if (root != null) return
         val density = context.resources.displayMetrics.density
-        val background = if (night()) Color.parseColor("#F2303134") else Color.parseColor("#F2FFFFFF")
+        val panelColor = if (night()) Color.parseColor("#F2303134") else Color.parseColor("#F2FFFFFF")
         val textColor = if (night()) Color.parseColor("#E8EAED") else Color.parseColor("#202124")
 
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, (6 * density).roundToInt(), 0, (6 * density).roundToInt())
-            background = GradientDrawable().apply {
-                cornerRadius = 16 * density
-                setColor(background)
-            }
+            setBackground(
+                GradientDrawable().apply {
+                    cornerRadius = 16 * density
+                    setColor(panelColor)
+                },
+            )
             elevation = 12 * density
         }
 

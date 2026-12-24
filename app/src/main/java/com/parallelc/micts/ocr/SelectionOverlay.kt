@@ -69,10 +69,12 @@ class SelectionOverlay(
             setTextColor(Color.WHITE)
             textSize = 14f
             setPadding((14 * density).roundToInt(), (8 * density).roundToInt(), (14 * density).roundToInt(), (8 * density).roundToInt())
-            background = GradientDrawable().apply {
-                cornerRadius = 12 * density
-                setColor(Color.parseColor("#B3000000"))
-            }
+            setBackground(
+                GradientDrawable().apply {
+                    cornerRadius = 12 * density
+                    setColor(Color.parseColor("#B3000000"))
+                },
+            )
         }
         frame.addView(
             hint,
@@ -87,7 +89,7 @@ class SelectionOverlay(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding((12 * density).roundToInt(), (10 * density).roundToInt(), (12 * density).roundToInt(), (10 * density).roundToInt())
-            background = GradientDrawable().apply { setColor(Color.parseColor("#E6000000")) }
+            setBackground(GradientDrawable().apply { setColor(Color.parseColor("#E6000000")) })
         }
 
         val cancel = actionButton(context.getString(R.string.ocr_cancel)) {

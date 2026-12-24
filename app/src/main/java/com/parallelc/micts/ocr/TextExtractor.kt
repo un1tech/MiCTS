@@ -20,13 +20,13 @@ import java.io.FileOutputStream
 object TextExtractor {
 
     private const val LANGUAGES = "ara+eng"
-    private var engine: TessBaseAPI? = null
+    private var cached: TessBaseAPI? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Synchronized
     private fun engine(context: Context): TessBaseAPI? {
-        engine?.let { return it }
+        cached?.let { return it }
         val dataDir = File(context.filesDir, "tessdata")
         if (!dataDir.exists() && !dataDir.mkdirs()) return null
         copyModel(context, "ara.traineddata", File(dataDir, "ara.traineddata"))
@@ -38,7 +38,7 @@ object TextExtractor {
             return null
         }
         runCatching { created.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO) }
-        engine = created
+        cached = created
         return created
     }
 

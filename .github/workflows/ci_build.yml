@@ -49,11 +49,12 @@ jobs:
 
       - name: Build MiCTS Release
         run: |
+          set -o pipefail
           echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
           echo 'org.gradle.parallel=true' >> ~/.gradle/gradle.properties
           echo 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
 
-          ./gradlew :app:assembleMiCTSRelease
+          ./gradlew :app:assembleMiCTSRelease 2>&1 | tee /tmp/build.log
           echo "MiCTS_APK_PATH=$(find app/build/outputs/apk/MiCTS/release -name '*.apk')" >> $GITHUB_ENV
 
       - name: Build VISTrigger Release
@@ -108,3 +109,18 @@ jobs:
           git add -A
           git commit -q -m "APK ${GITHUB_SHA}"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" dist:dist
+
+      - name: Publish the build log on failure
+        if: failure()
+        run: |
+          set -e
+          mkdir -p /tmp/distlog
+          cd /tmp/distlog
+          cp /tmp/build.log build.log 2>/dev/null || echo "no log" > build.log
+          git init -q
+          git checkout -q -b buildlog
+          git config user.name 'github-actions'
+          git config user.email 'actions@github.com'
+          git add -A
+          git commit -q -m "build log ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" buildlog:buildlog
