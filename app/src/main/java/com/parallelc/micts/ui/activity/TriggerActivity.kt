@@ -2,17 +2,13 @@ package com.parallelc.micts.ui.activity
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
-import com.parallelc.micts.R
 import com.parallelc.micts.config.AppConfig
 import com.parallelc.micts.trigger.TriggerEngine
 import com.parallelc.micts.trigger.TriggerResult
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Invisible entry point used by the home screen shortcut, the 1x1 widget and automation apps
@@ -46,25 +42,32 @@ class TriggerActivity : ComponentActivity() {
         )
         val silentFailure = intent.getBooleanExtra(EXTRA_SILENT_FAILURE, false)
 
-        lifecycleScope.launch {
-            if (delayMs > 0) delay(delayMs)
-            val result = withContext(Dispatchers.Default) {
-                TriggerEngine.trigger(applicationContext, vibrate)
-            }
-            if (result is TriggerResult.Failure) {
-                val message = getString(TriggerEngine.messageRes(result.reason))
-                Toast.makeText(this@TriggerActivity, message, Toast.LENGTH_LONG).show()
-                if (!silentFailure) {
-                    runCatching {
-                        startActivity(
-                            Intent(this@TriggerActivity, DiagnosticsActivity::class.java)
-                                .putExtra(DiagnosticsActivity.EXTRA_FAILURE, result.reason.name)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
+        val appContext = applicationContext
+        Thread {
+            if (delayMs > 0) {
+                try {
+                    Thread.sleep(delayMs)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
                 }
             }
-            finish()
-        }
+            val result = TriggerEngine.trigger(appContext, vibrate)
+            Handler(Looper.getMainLooper()).post {
+                if (result is TriggerResult.Failure) {
+                    val message = getString(TriggerEngine.messageRes(result.reason))
+                    Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+                    if (!silentFailure) {
+                        runCatching {
+                            startActivity(
+                                Intent(appContext, DiagnosticsActivity::class.java)
+                                    .putExtra(DiagnosticsActivity.EXTRA_FAILURE, result.reason.name)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                }
+                finish()
+            }
+        }.start()
     }
 }

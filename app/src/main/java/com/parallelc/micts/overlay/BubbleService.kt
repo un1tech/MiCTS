@@ -54,10 +54,12 @@ class BubbleService : Service() {
 
         fun start(context: Context) {
             val intent = Intent(context, BubbleService::class.java).setAction(ACTION_SHOW)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
             }
         }
 
