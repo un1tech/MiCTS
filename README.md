@@ -20,6 +20,17 @@ module). On top of that:
    Search. Drag it to move it (the position is remembered), long press to hide it. It is a
    foreground service, it does not take focus and does not swallow taps meant for the app under it.
    The ongoing notification has *Hide bubble* and *Diagnostics* actions.
+   - **Look**: size (36–96 dp), opacity, colour and icon, all from the settings; it can snap to the
+     nearest screen edge when you let go.
+   - **Long press menu**: search, copy the text on the screen, translate it, read a QR code, open
+     the settings, hide the bubble.
+   - **Double tap**: choose what it does — nothing, Circle to Search, copy the text on the screen,
+     translate, or read a QR code.
+   - **Vibration** on touch can be turned off.
+   - **Comes back by itself** after a reboot or an app update (BOOT_COMPLETED receiver), so it does
+     not have to be switched on again.
+   - **Hides inside chosen apps**: pick apps in the settings and the bubble steps aside there
+     (needs the *Usage access* permission so the app can tell which app is in front).
 2. **Arabic, complete** — every string is translated, with RTL support, next to the English ones.
 3. **Specific failure messages** — instead of "Trigger failed!" the app says which prerequisite is
    missing: Google app not installed or too old, Google not the default assistant, no system voice
@@ -27,10 +38,19 @@ module). On top of that:
 4. **Diagnostics screen** — checks each prerequisite, shows the result of the last attempt and opens
    the matching settings page with a *Fix* button.
 5. **Home screen shortcut and 1×1 widget** — both trigger Circle to Search with one tap.
-6. **Automation intents** — Tasker, MacroDroid, shell and anything else that can send a broadcast or
-   start an activity can trigger it (see below).
-7. **Own identity** — applicationId `com.un1tech.mictsbubble`, its own name and icon, so it installs
+6. **Reading the screen on the device** — long press the bubble → *Copy the text on the screen* /
+   *Translate* / *Read a QR code*. The app takes one picture of the screen with the system screen
+   capture permission, you drag the area to read, and ML Kit's bundled models read the text or the
+   code on the phone. Nothing is uploaded and it works with no network. Both the Latin and the
+   Arabic text models are included.
+7. **Choice of search engine** — the *Search* action (and the double tap action, if set to it) uses
+   Google, Bing, Yandex or ChatGPT, chosen in the settings. Each search is added to a local history
+   that the settings show and can clear. *Search* searches the text on the clipboard; with an empty
+   clipboard it just opens the engine.
+8. **Own identity** — applicationId `com.un1tech.mictsbubble`, its own name and icon, so it installs
    next to upstream MiCTS without clashing.
+9. **Automation intents** — Tasker, MacroDroid, shell and anything else that can send a broadcast or
+   start an activity can trigger it (see below).
 
 Not included: root-only features. The upstream LSPosed module code is still in the tree and still
 builds, but this fork is meant to be used without root, and the bubble, widget, shortcut and intents

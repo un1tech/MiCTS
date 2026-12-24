@@ -50,13 +50,13 @@ object BubbleConfig {
     const val DEFAULT_HAPTIC = true
 
     val COLORS: List<Int> = listOf(
-        -0x1,             // white
-        -0xFF8C17,        // #1A73E8 blue
-        -0x1FDFDC,        // #202124 near black
-        -0xCB57AD,        // #34A853 green
-        -0x15BCCB,        // #EA4335 red
-        -0x6CCB1A,        // #9334E6 purple
-        -0x443FC,         // #FBBC04 amber
+        0xFFFFFFFF.toInt(), // white
+        0xFF1A73E8.toInt(), // blue
+        0xFF202124.toInt(), // near black
+        0xFF34A853.toInt(), // green
+        0xFFEA4335.toInt(), // red
+        0xFF9334E6.toInt(), // purple
+        0xFFFBBC04.toInt(), // amber
     )
 
     fun prefs(context: Context): SharedPreferences =

@@ -84,7 +84,77 @@
     <string name="widget_label">فقاعة البحث</string>
     <string name="widget_description">تشغيل دائرة البحث</string>
 
+
+    <string name="bubble_appearance">شكل الفقاعة</string>
+    <string name="bubble_size">الحجم</string>
+    <string name="bubble_opacity">الشفافية</string>
+    <string name="bubble_color">اللون</string>
+    <string name="bubble_icon">الأيقونة</string>
+    <string name="bubble_snap">تلتصق بحافة الشاشة</string>
+    <string name="bubble_snap_desc">لما تسيبها، الفقاعة تروح لأقرب حافة وتفضل مكانها</string>
+    <string name="bubble_haptic">اهتزاز عند اللمس</string>
+    <string name="bubble_double_tap">الضغطة المزدوجة تعمل إيه</string>
+    <string name="bubble_menu_section">قائمة الضغط المطوّل</string>
+    <string name="bubble_menu_desc">الضغط المطوّل على الفقاعة بيفتح: بحث، نسخ النص اللي على الشاشة، ترجمته، قراءة كود QR، الإعدادات، وإخفاء الفقاعة</string>
+
+    <string name="action_search">بحث</string>
+    <string name="action_copy_text">نسخ النص اللي على الشاشة</string>
+    <string name="action_translate">ترجمة النص اللي على الشاشة</string>
+    <string name="action_qr">قراءة كود QR</string>
+    <string name="action_settings">الإعدادات</string>
+    <string name="action_hide">إخفاء الفقاعة</string>
+    <string name="action_copied">اتنسخ في الحافظة</string>
+    <string name="action_failed">مش قادر أفتحه على الجهاز ده</string>
+
+    <string name="double_tap_off">مقفولة</string>
+    <string name="double_tap_search">دائرة البحث</string>
+
+    <string name="icon_search">عدسة مكبّرة</string>
+    <string name="icon_lens">لينس</string>
+    <string name="icon_text">نص</string>
+    <string name="icon_qr">كود QR</string>
+    <string name="icon_dot">نقطة</string>
+
+    <string name="search_section">البحث</string>
+    <string name="search_engine">محرّك البحث</string>
+    <string name="search_engine_desc">البحث بيروح فين</string>
+    <string name="engine_google">جوجل</string>
+    <string name="engine_bing">بينج</string>
+    <string name="engine_yandex">يانداكس</string>
+    <string name="engine_chatgpt">شات جي بي تي</string>
+    <string name="search_history">سجل البحث</string>
+    <string name="search_history_desc">محفوظ على الموبايل بس، وتقدر تمسحه</string>
+    <string name="search_history_empty">لسه مفيش بحث</string>
+    <string name="search_history_count">%1$d عملية بحث</string>
+    <string name="search_history_clear">مسح السجل</string>
+    <string name="search_history_cleared">اتمسح سجل البحث</string>
+
+    <string name="hidden_apps">إخفاء الفقاعة جوّه تطبيقات</string>
+    <string name="hidden_apps_desc">اختار التطبيقات اللي الفقاعة تختفي فيها</string>
+    <string name="hidden_apps_none">مفيش تطبيقات مختارة</string>
+    <string name="hidden_apps_count">%1$d تطبيق</string>
+    <string name="hidden_apps_permission">عشان أعرف إيه التطبيق اللي في المقدمة، أندرويد محتاج إذن «الوصول للاستخدام» للتطبيق ده</string>
+    <string name="hidden_apps_grant">السماح بالوصول للاستخدام</string>
+    <string name="app_list_title">إخفاء الفقاعة في</string>
+    <string name="app_list_search">دوّر على تطبيق</string>
+    <string name="app_list_empty">مفيش تطبيقات</string>
+    <string name="done">تم</string>
+    <string name="cancel">إلغاء</string>
+
+    <string name="ocr_hint">اسحب الأركان عشان تختار المنطقة</string>
+    <string name="ocr_copy">نسخ النص</string>
+    <string name="ocr_cancel">إلغاء</string>
+    <string name="ocr_read_code">قراءة الكود</string>
+    <string name="ocr_no_text">مفيش نص في المنطقة دي</string>
+    <string name="ocr_no_code">مفيش كود QR في المنطقة دي</string>
+    <string name="ocr_failed">فشل تصوير الشاشة</string>
+    <string name="ocr_cancelled">ماتسمحش بتصوير الشاشة</string>
+    <string name="ocr_channel_name">قراءة الشاشة</string>
+    <string name="ocr_channel_description">بيخلّي تصوير الشاشة شغال لحد ما تختار المنطقة</string>
+    <string name="ocr_notification_title">اختار المنطقة اللي تتقرأ</string>
+    <string name="ocr_notification_text">النص بيتقرأ على الموبايل، ومفيش حاجة بتترفع</string>
+
     <string name="about_credit">نسخة معدّلة (fork) من تطبيق MiCTS للمطوّر parallelcc، برخصة GPL-3.0.</string>
-    <string name="about_changes">اللي اتضاف في النسخة دي: فقاعة عائمة، عربي كامل، رسائل فشل محددة، شاشة تشخيص، اختصار على الشاشة الرئيسية، ويدجت 1×1، وتشغيل من التطبيقات التلقائية.</string>
+    <string name="about_changes">اللي اتضاف في النسخة دي: فقاعة عائمة بحجم ولون وأيقونة وشفافية وتلصق بالحافة، قائمة بالضغط المطوّل (بحث، نسخ النص، ترجمة، كود QR)، قراءة نص وكود QR على الجهاز، اختيار محرّك البحث مع سجل محلي، الفقاعة ترجع لوحدها بعد إعادة التشغيل وتختفي جوّه تطبيقات معيّنة، وعربي كامل ورسائل فشل محددة وشاشة تشخيص واختصار وويدجت 1×1 وتشغيل من التطبيقات التلقائية.</string>
     <string name="about_source">الكود المصدري</string>
 </resources>

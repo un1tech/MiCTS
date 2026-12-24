@@ -6,65 +6,149 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
+import com.parallelc.micts.config.BubbleIcon
 import kotlin.math.min
 
 /**
- * The floating button: a small translucent disc with a ring and a handle, drawn in code so the
- * fork carries no bitmap assets.
+ * The floating button. Drawn in code so the fork carries no bitmap assets: a disc in the colour
+ * and opacity the user picked, with the chosen glyph on it.
  */
 class BubbleView(context: Context) : View(context) {
 
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = Color.argb(235, 255, 255, 255)
-    }
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    var fillColor: Int = Color.WHITE
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var opacityPercent: Int = 100
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var icon: BubbleIcon = BubbleIcon.Search
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.parseColor("#1A73E8")
-    }
-    private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = Color.parseColor("#1A73E8")
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val glyphFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.parseColor("#1A73E8")
+        color = Color.argb(64, 0, 0, 0)
     }
-    private val bounds = RectF()
+    private val box = RectF()
 
     init {
         isClickable = true
         isFocusable = false
     }
 
+    private fun alphaOf(): Int = opacityPercent.coerceIn(5, 100) * 255 / 100
+
+    private fun inkColor(): Int {
+        val color = fillColor
+        val luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0
+        return if (luminance > 0.62) Color.parseColor("#202124") else Color.WHITE
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
-        val cx = w / 2f
-        val cy = h / 2f
-        val radius = min(w, h) / 2f
+        val width = width.toFloat()
+        val height = height.toFloat()
+        if (width <= 0f || height <= 0f) return
+        val centerX = width / 2f
+        val centerY = height / 2f
+        val radius = min(width, height) / 2f - resources.displayMetrics.density
         val density = resources.displayMetrics.density
 
-        ringPaint.strokeWidth = 2.5f * density
-        handlePaint.strokeWidth = 3f * density
+        fillPaint.color = fillColor
+        fillPaint.alpha = alphaOf()
+        canvas.drawCircle(centerX, centerY, radius, fillPaint)
 
-        canvas.drawCircle(cx, cy, radius - 1f * density, fillPaint)
-        canvas.drawCircle(cx, cy, radius - 5f * density, ringPaint)
+        val ink = inkColor()
+        glyphPaint.color = ink
+        glyphPaint.strokeWidth = 2.1f * density
+        glyphFillPaint.color = ink
 
-        val dotRadius = 3.5f * density
-        canvas.drawCircle(cx - 1.5f * density, cy - 1.5f * density, dotRadius, dotPaint)
-
-        val startX = cx + dotRadius * 0.9f
-        val startY = cy + dotRadius * 0.9f
-        canvas.drawLine(startX, startY, cx + radius * 0.42f, cy + radius * 0.42f, handlePaint)
-
-        if (isPressed) {
-            bounds.set(0f, 0f, w, h)
-            canvas.drawCircle(cx, cy, radius - 1f * density, fillPaint.apply { alpha = 90 })
-            fillPaint.alpha = 235
+        val glyph = radius * 0.5f
+        when (icon) {
+            BubbleIcon.Search -> drawMagnifier(canvas, centerX, centerY, glyph)
+            BubbleIcon.Lens -> drawLens(canvas, centerX, centerY, glyph)
+            BubbleIcon.Text -> drawTextGlyph(canvas, centerX, centerY, glyph)
+            BubbleIcon.Qr -> drawQr(canvas, centerX, centerY, glyph)
+            BubbleIcon.Dot -> canvas.drawCircle(centerX, centerY, glyph * 0.42f, glyphFillPaint)
         }
+
+        if (isPressed) canvas.drawCircle(centerX, centerY, radius, pressedPaint)
+    }
+
+    private fun drawMagnifier(canvas: Canvas, centerX: Float, centerY: Float, size: Float) {
+        glyphPaint.style = Paint.Style.STROKE
+        val lensRadius = size * 0.62f
+        val lensX = centerX - size * 0.16f
+        val lensY = centerY - size * 0.16f
+        canvas.drawCircle(lensX, lensY, lensRadius, glyphPaint)
+        canvas.drawLine(
+            lensX + lensRadius * 0.7f,
+            lensY + lensRadius * 0.7f,
+            centerX + size * 0.9f,
+            centerY + size * 0.9f,
+            glyphPaint,
+        )
+    }
+
+    private fun drawLens(canvas: Canvas, centerX: Float, centerY: Float, size: Float) {
+        glyphPaint.style = Paint.Style.STROKE
+        box.set(centerX - size * 0.8f, centerY - size * 0.8f, centerX + size * 0.8f, centerY + size * 0.8f)
+        canvas.drawRoundRect(box, size * 0.35f, size * 0.35f, glyphPaint)
+        canvas.drawCircle(centerX - size * 0.3f, centerY - size * 0.3f, size * 0.16f, glyphFillPaint)
+        canvas.drawLine(
+            centerX + size * 0.1f,
+            centerY + size * 0.15f,
+            centerX + size * 0.55f,
+            centerY + size * 0.55f,
+            glyphPaint,
+        )
+    }
+
+    private fun drawTextGlyph(canvas: Canvas, centerX: Float, centerY: Float, size: Float) {
+        glyphPaint.style = Paint.Style.STROKE
+        canvas.drawLine(centerX - size * 0.75f, centerY - size * 0.6f, centerX + size * 0.75f, centerY - size * 0.6f, glyphPaint)
+        canvas.drawLine(centerX, centerY - size * 0.6f, centerX, centerY + size * 0.8f, glyphPaint)
+    }
+
+    private fun drawQr(canvas: Canvas, centerX: Float, centerY: Float, size: Float) {
+        glyphPaint.style = Paint.Style.STROKE
+        val side = size * 0.55f
+        val offset = size * 0.72f
+        val corners = listOf(
+            Pair(-offset, -offset),
+            Pair(offset, -offset),
+            Pair(-offset, offset),
+        )
+        corners.forEach { (dx, dy) ->
+            box.set(
+                centerX + dx - side / 2f,
+                centerY + dy - side / 2f,
+                centerX + dx + side / 2f,
+                centerY + dy + side / 2f,
+            )
+            canvas.drawRoundRect(box, size * 0.1f, size * 0.1f, glyphPaint)
+        }
+        canvas.drawRect(
+            centerX + offset - side * 0.22f,
+            centerY + offset - side * 0.22f,
+            centerX + offset + side * 0.22f,
+            centerY + offset + side * 0.22f,
+            glyphFillPaint,
+        )
     }
 }

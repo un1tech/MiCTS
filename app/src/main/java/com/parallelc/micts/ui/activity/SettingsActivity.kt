@@ -338,6 +338,12 @@ fun SettingsPage(
             }
         )
 
+        BubbleLookSection()
+
+        HideInAppsItem()
+
+        SearchSection()
+
         ListItem(
             headlineContent = { Text(stringResource(R.string.diagnostics)) },
             supportingContent = { Text(stringResource(R.string.diagnostics_desc)) },

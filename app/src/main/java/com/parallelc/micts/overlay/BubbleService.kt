@@ -1,5 +1,6 @@
 package com.parallelc.micts.overlay
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,12 +17,18 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
 import com.parallelc.micts.R
+import com.parallelc.micts.action.Actions
 import com.parallelc.micts.config.AppConfig
+import com.parallelc.micts.config.BubbleConfig
+import com.parallelc.micts.config.DoubleTapAction
+import com.parallelc.micts.ocr.OcrActivity
+import com.parallelc.micts.ocr.OcrService
 import com.parallelc.micts.trigger.TriggerEngine
 import com.parallelc.micts.trigger.TriggerResult
 import com.parallelc.micts.ui.activity.DiagnosticsActivity
@@ -32,9 +39,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Keeps a small draggable button on screen (an overlay window) and triggers Circle to Search on
- * a tap. A foreground service so Android keeps it alive; the ongoing notification carries the
- * hide action.
+ * Keeps the floating button on screen: a foreground service with an overlay window. One tap
+ * triggers Circle to Search, a long press opens the menu, a double tap does what the user chose,
+ * and the bubble hides itself inside the apps they listed.
  */
 class BubbleService : Service() {
 
@@ -42,6 +49,7 @@ class BubbleService : Service() {
         const val ACTION_SHOW = "com.parallelc.micts.bubble.SHOW"
         const val ACTION_HIDE = "com.parallelc.micts.bubble.HIDE"
         const val ACTION_TOGGLE = "com.parallelc.micts.bubble.TOGGLE"
+        const val ACTION_REFRESH = "com.parallelc.micts.bubble.REFRESH"
 
         const val PREFS = "bubble_state"
         const val KEY_ENABLED = "bubble_enabled"
@@ -50,7 +58,8 @@ class BubbleService : Service() {
 
         private const val CHANNEL_ID = "bubble"
         private const val NOTIFICATION_ID = 4711
-        private const val LONG_PRESS_MS = 550L
+        private const val LONG_PRESS_MS = 480L
+        private const val DOUBLE_TAP_MS = 280L
 
         fun start(context: Context) {
             val intent = Intent(context, BubbleService::class.java).setAction(ACTION_SHOW)
@@ -64,7 +73,17 @@ class BubbleService : Service() {
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, BubbleService::class.java).setAction(ACTION_HIDE))
+            runCatching {
+                context.startService(Intent(context, BubbleService::class.java).setAction(ACTION_HIDE))
+            }
+        }
+
+        /** Applies a changed size, colour or icon to a bubble that is already on screen. */
+        fun refresh(context: Context) {
+            if (!isEnabled(context)) return
+            runCatching {
+                context.startService(Intent(context, BubbleService::class.java).setAction(ACTION_REFRESH))
+            }
         }
 
         fun isEnabled(context: Context): Boolean =
@@ -78,8 +97,27 @@ class BubbleService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var prefs: SharedPreferences
-    private var bubbleView: View? = null
+    private var bubbleView: BubbleView? = null
     private var params: WindowManager.LayoutParams? = null
+    private var menu: BubbleMenu? = null
+    private var watcher: ForegroundAppWatcher? = null
+    private var hiddenForApp = false
+    private var longPressFired = false
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastTapAt = 0L
+
+    private val pendingTap = Runnable { trigger() }
+
+    private val longPress = Runnable {
+        longPressFired = true
+        openMenu()
+    }
+
+    private val configListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        applyAppearance()
+        startOrStopWatcher()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -88,7 +126,9 @@ class BubbleService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         startForeground(NOTIFICATION_ID, buildNotification(null))
-        showBubble()
+        BubbleConfig.prefs(this).registerOnSharedPreferenceChangeListener(configListener)
+        if (isEnabled(this)) showBubble()
+        startOrStopWatcher()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -105,15 +145,33 @@ class BubbleService : Service() {
                 setEnabled(this, true)
             }
             ACTION_SHOW -> setEnabled(this, true)
+            ACTION_REFRESH -> {
+                applyAppearance()
+                startOrStopWatcher()
+            }
         }
-        if (bubbleView == null && isEnabled(this)) showBubble()
+        if (!isEnabled(this)) {
+            stopForeground(true)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (bubbleView == null && !hiddenForApp) showBubble()
         return START_STICKY
     }
 
     override fun onDestroy() {
+        runCatching { BubbleConfig.prefs(this).unregisterOnSharedPreferenceChangeListener(configListener) }
+        handler.removeCallbacksAndMessages(null)
+        menu?.dismiss()
+        menu = null
+        watcher?.stop()
+        watcher = null
         removeBubbleView()
         super.onDestroy()
     }
+
+    private fun bubbleSizePx(): Int =
+        (BubbleConfig.sizeDp(this) * resources.displayMetrics.density).roundToInt()
 
     private fun showBubble() {
         if (bubbleView != null) return
@@ -123,13 +181,16 @@ class BubbleService : Service() {
             stopSelf()
             return
         }
-        val density = resources.displayMetrics.density
-        val size = (56 * density).roundToInt()
+        val size = bubbleSizePx()
         val metrics = resources.displayMetrics
         val maxX = max(0, metrics.widthPixels - size)
         val maxY = max(0, metrics.heightPixels - size)
 
-        val view = BubbleView(this)
+        val view = BubbleView(this).apply {
+            fillColor = BubbleConfig.color(this@BubbleService)
+            opacityPercent = BubbleConfig.opacity(this@BubbleService)
+            icon = BubbleConfig.icon(this@BubbleService)
+        }
         val layoutParams = WindowManager.LayoutParams(
             size,
             size,
@@ -145,29 +206,51 @@ class BubbleService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt(KEY_X, maxX - (8 * density).roundToInt()).coerceIn(0, maxX)
+            x = prefs.getInt(KEY_X, maxX - (8 * resources.displayMetrics.density).roundToInt()).coerceIn(0, maxX)
             y = prefs.getInt(KEY_Y, (metrics.heightPixels / 3)).coerceIn(0, maxY)
         }
-        view.setOnTouchListener(TouchListener(maxX, maxY))
-        runCatching {
+        view.setOnTouchListener(TouchListener())
+        val added = runCatching {
             windowManager.addView(view, layoutParams)
-            bubbleView = view
-            params = layoutParams
-        }.onFailure {
+            true
+        }.getOrDefault(false)
+        if (!added) {
             setEnabled(this, false)
             Toast.makeText(this, getString(R.string.bubble_permission_needed), Toast.LENGTH_LONG).show()
             stopSelf()
+            return
         }
+        bubbleView = view
+        params = layoutParams
     }
 
     private fun removeBubbleView() {
         val view = bubbleView ?: return
-        runCatching { windowManager.removeView(view) }
         bubbleView = null
         params = null
+        runCatching { windowManager.removeView(view) }
+    }
+
+    private fun applyAppearance() {
+        val view = bubbleView ?: return
+        val layoutParams = params ?: return
+        view.fillColor = BubbleConfig.color(this)
+        view.opacityPercent = BubbleConfig.opacity(this)
+        view.icon = BubbleConfig.icon(this)
+        val size = bubbleSizePx()
+        if (layoutParams.width != size || layoutParams.height != size) {
+            val metrics = resources.displayMetrics
+            layoutParams.width = size
+            layoutParams.height = size
+            layoutParams.x = layoutParams.x.coerceIn(0, max(0, metrics.widthPixels - size))
+            layoutParams.y = layoutParams.y.coerceIn(0, max(0, metrics.heightPixels - size))
+            runCatching { windowManager.updateViewLayout(view, layoutParams) }
+        }
     }
 
     private fun hideBubble(showToast: Boolean) {
+        menu?.dismiss()
+        menu = null
         removeBubbleView()
         setEnabled(this, false)
         if (showToast) {
@@ -177,7 +260,96 @@ class BubbleService : Service() {
         stopSelf()
     }
 
+    private fun startOrStopWatcher() {
+        val hidden = BubbleConfig.hiddenApps(this)
+        if (hidden.isEmpty() || !ForegroundAppWatcher.hasUsageAccess(this)) {
+            watcher?.stop()
+            watcher = null
+            if (hiddenForApp) {
+                hiddenForApp = false
+                if (isEnabled(this)) showBubble()
+            }
+            return
+        }
+        if (watcher == null) {
+            watcher = ForegroundAppWatcher(this) { pkg -> onForegroundChanged(pkg) }.also { it.start() }
+        }
+    }
+
+    private fun onForegroundChanged(pkg: String?) {
+        val hidden = pkg != null && BubbleConfig.hiddenApps(this).contains(pkg)
+        if (hidden == hiddenForApp) return
+        hiddenForApp = hidden
+        if (hidden) {
+            menu?.dismiss()
+            menu = null
+            removeBubbleView()
+        } else if (isEnabled(this)) {
+            showBubble()
+        }
+    }
+
+    private fun hapticFeedback(view: View, constant: Int) {
+        if (BubbleConfig.haptic(this)) {
+            runCatching { view.performHapticFeedback(constant) }
+        }
+    }
+
+    private fun openMenu() {
+        menu?.dismiss()
+        val layoutParams = params ?: return
+        val size = layoutParams.width
+        val onRight = layoutParams.x + size / 2 > resources.displayMetrics.widthPixels / 2
+        val items = listOf(
+            BubbleMenu.Item(R.string.action_search) { Actions.searchClipboard(this) },
+            BubbleMenu.Item(R.string.action_copy_text) { OcrActivity.start(this, OcrService.MODE_COPY) },
+            BubbleMenu.Item(R.string.action_translate) { OcrActivity.start(this, OcrService.MODE_TRANSLATE) },
+            BubbleMenu.Item(R.string.action_qr) { OcrActivity.start(this, OcrService.MODE_QR) },
+            BubbleMenu.Item(R.string.action_settings) {
+                runCatching {
+                    startActivity(
+                        Intent(this, SettingsActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            BubbleMenu.Item(R.string.action_hide) { hideBubble(showToast = true) },
+        )
+        val created = BubbleMenu(this, items)
+        menu = created
+        created.show(layoutParams.x, layoutParams.y, size, onRight)
+    }
+
+    private fun handleTap() {
+        val doubleAction = BubbleConfig.doubleTap(this)
+        if (doubleAction == DoubleTapAction.Off) {
+            trigger()
+            return
+        }
+        val now = SystemClock.uptimeMillis()
+        if (lastTapAt > 0L && now - lastTapAt <= DOUBLE_TAP_MS) {
+            lastTapAt = 0L
+            handler.removeCallbacks(pendingTap)
+            performAction(doubleAction)
+        } else {
+            lastTapAt = now
+            handler.postDelayed(pendingTap, DOUBLE_TAP_MS)
+        }
+    }
+
+    private fun performAction(action: DoubleTapAction) {
+        when (action) {
+            DoubleTapAction.CircleToSearch -> trigger()
+            DoubleTapAction.CopyText -> OcrActivity.start(this, OcrService.MODE_COPY)
+            DoubleTapAction.Translate -> OcrActivity.start(this, OcrService.MODE_TRANSLATE)
+            DoubleTapAction.Qr -> OcrActivity.start(this, OcrService.MODE_QR)
+            DoubleTapAction.Off -> trigger()
+        }
+    }
+
     private fun trigger() {
+        menu?.dismiss()
+        menu = null
         val appConfig = getSharedPreferences(AppConfig.CONFIG_NAME, MODE_PRIVATE)
         val vibrate = appConfig.getBoolean(
             AppConfig.KEY_VIBRATE,
@@ -226,15 +398,13 @@ class BubbleService : Service() {
         val diagnosticsIntent = PendingIntent.getActivity(
             this,
             2,
-            Intent(this, DiagnosticsActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(this, DiagnosticsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val settingsIntent = PendingIntent.getActivity(
             this,
             3,
-            Intent(this, SettingsActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val icon = Icon.createWithResource(this, R.drawable.ic_bubble_notification)
@@ -250,10 +420,7 @@ class BubbleService : Service() {
             .build()
     }
 
-    private inner class TouchListener(
-        private val maxX: Int,
-        private val maxY: Int,
-    ) : View.OnTouchListener {
+    private inner class TouchListener : View.OnTouchListener {
 
         private var startX = 0
         private var startY = 0
@@ -272,44 +439,80 @@ class BubbleService : Service() {
                     downRawX = event.rawX
                     downRawY = event.rawY
                     dragging = false
+                    longPressFired = false
                     downAt = SystemClock.uptimeMillis()
                     view.isPressed = true
+                    handler.postDelayed(longPress, LONG_PRESS_MS)
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downRawX).roundToInt()
                     val dy = (event.rawY - downRawY).roundToInt()
-                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
+                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragging = true
+                        handler.removeCallbacks(longPress)
+                    }
                     if (dragging) {
-                        layoutParams.x = min(max(startX + dx, 0), maxX)
-                        layoutParams.y = min(max(startY + dy, 0), maxY)
+                        val metrics = resources.displayMetrics
+                        layoutParams.x = min(max(startX + dx, 0), max(0, metrics.widthPixels - layoutParams.width))
+                        layoutParams.y = min(max(startY + dy, 0), max(0, metrics.heightPixels - layoutParams.height))
                         runCatching { windowManager.updateViewLayout(view, layoutParams) }
                     }
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
                     view.isPressed = false
-                    val held = SystemClock.uptimeMillis() - downAt
+                    handler.removeCallbacks(longPress)
+                    if (longPressFired) {
+                        longPressFired = false
+                        return true
+                    }
                     if (dragging) {
-                        prefs.edit()
-                            .putInt(KEY_X, layoutParams.x)
-                            .putInt(KEY_Y, layoutParams.y)
-                            .apply()
-                    } else if (held >= LONG_PRESS_MS) {
-                        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                        hideBubble(showToast = true)
-                    } else {
-                        view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                        trigger()
+                        savePosition(layoutParams)
+                        if (BubbleConfig.snap(this@BubbleService)) snapToEdge(view, layoutParams)
+                    } else if (SystemClock.uptimeMillis() - downAt < LONG_PRESS_MS) {
+                        hapticFeedback(view, HapticFeedbackConstants.VIRTUAL_KEY)
+                        handleTap()
                     }
                     return true
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     view.isPressed = false
+                    handler.removeCallbacks(longPress)
                     return true
                 }
             }
             return false
         }
+    }
+
+    private fun savePosition(layoutParams: WindowManager.LayoutParams) {
+        prefs.edit()
+            .putInt(KEY_X, layoutParams.x)
+            .putInt(KEY_Y, layoutParams.y)
+            .apply()
+    }
+
+    /** Slides the bubble to the nearest side of the screen and remembers where it stopped. */
+    private fun snapToEdge(view: View, layoutParams: WindowManager.LayoutParams) {
+        val metrics = resources.displayMetrics
+        val maxX = max(0, metrics.widthPixels - layoutParams.width)
+        val target = if (layoutParams.x + layoutParams.width / 2 < metrics.widthPixels / 2) 0 else maxX
+        if (target == layoutParams.x) {
+            savePosition(layoutParams)
+            return
+        }
+        val from = layoutParams.x
+        val animator = ValueAnimator.ofInt(from, target).setDuration(180L)
+        animator.addUpdateListener { animation ->
+            layoutParams.x = (animation.animatedValue as Int)
+            runCatching { windowManager.updateViewLayout(view, layoutParams) }
+        }
+        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                savePosition(layoutParams)
+            }
+        })
+        animator.start()
     }
 }

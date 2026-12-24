@@ -106,4 +106,9 @@ dependencies {
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)
     implementation(libs.hiddenapibypass)
+
+    // On-device text and QR reading; the models are bundled so it works with no network.
+    implementation(libs.mlkit.text.latin)
+    implementation(libs.mlkit.text.arabic)
+    implementation(libs.mlkit.barcode)
 }

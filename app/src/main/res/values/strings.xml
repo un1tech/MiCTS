@@ -92,7 +92,77 @@
     <string name="shortcut_trigger_long">Trigger Circle to Search</string>
     <string name="widget_label">Search bubble</string>
     <string name="widget_description">Trigger Circle to Search</string>
+
+    <string name="bubble_appearance">Bubble look</string>
+    <string name="bubble_size">Size</string>
+    <string name="bubble_opacity">Opacity</string>
+    <string name="bubble_color">Colour</string>
+    <string name="bubble_icon">Icon</string>
+    <string name="bubble_snap">Snap to the screen edge</string>
+    <string name="bubble_snap_desc">When you let go, the bubble slides to the nearest side and stays there</string>
+    <string name="bubble_haptic">Vibration on touch</string>
+    <string name="bubble_double_tap">Double tap action</string>
+    <string name="bubble_menu_section">Long press menu</string>
+    <string name="bubble_menu_desc">A long press on the bubble opens: search, copy the text on the screen, translate it, read a QR code, settings and hide</string>
+
+    <string name="action_search">Search</string>
+    <string name="action_copy_text">Copy the text on the screen</string>
+    <string name="action_translate">Translate the text on the screen</string>
+    <string name="action_qr">Read a QR code</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_hide">Hide the bubble</string>
+    <string name="action_copied">Copied to the clipboard</string>
+    <string name="action_failed">Could not open it on this device</string>
+
+    <string name="double_tap_off">Off</string>
+    <string name="double_tap_search">Circle to Search</string>
+
+    <string name="icon_search">Magnifier</string>
+    <string name="icon_lens">Lens</string>
+    <string name="icon_text">Text</string>
+    <string name="icon_qr">QR code</string>
+    <string name="icon_dot">Dot</string>
+
+    <string name="search_section">Search</string>
+    <string name="search_engine">Search engine</string>
+    <string name="search_engine_desc">Where the Search action sends the text</string>
+    <string name="engine_google">Google</string>
+    <string name="engine_bing">Bing</string>
+    <string name="engine_yandex">Yandex</string>
+    <string name="engine_chatgpt">ChatGPT</string>
+    <string name="search_history">Search history</string>
+    <string name="search_history_desc">Kept on this phone only, and you can clear it</string>
+    <string name="search_history_empty">No searches yet</string>
+    <string name="search_history_count">%1$d searches</string>
+    <string name="search_history_clear">Clear history</string>
+    <string name="search_history_cleared">Search history cleared</string>
+
+    <string name="hidden_apps">Hide the bubble inside apps</string>
+    <string name="hidden_apps_desc">Pick the apps where the bubble should stay out of the way</string>
+    <string name="hidden_apps_none">No apps chosen</string>
+    <string name="hidden_apps_count">%1$d apps</string>
+    <string name="hidden_apps_permission">To know which app is in front, Android needs the Usage access permission for this app</string>
+    <string name="hidden_apps_grant">Allow usage access</string>
+    <string name="app_list_title">Hide the bubble in</string>
+    <string name="app_list_search">Search apps</string>
+    <string name="app_list_empty">No apps found</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="ocr_hint">Drag the corners to choose the area</string>
+    <string name="ocr_copy">Copy text</string>
+    <string name="ocr_cancel">Cancel</string>
+    <string name="ocr_read_code">Read code</string>
+    <string name="ocr_no_text">No text found in that area</string>
+    <string name="ocr_no_code">No QR code found in that area</string>
+    <string name="ocr_failed">Screen capture failed</string>
+    <string name="ocr_cancelled">Screen capture was not allowed</string>
+    <string name="ocr_channel_name">Reading the screen</string>
+    <string name="ocr_channel_description">Keeps the screen capture alive while you pick an area</string>
+    <string name="ocr_notification_title">Choose the area to read</string>
+    <string name="ocr_notification_text">The text is read on the phone, nothing is uploaded</string>
+
     <string name="about_credit">A fork of MiCTS by parallelcc, licensed GPL-3.0.</string>
-    <string name="about_changes">Added in this fork: floating bubble, complete Arabic, specific failure messages, diagnostics screen, home screen shortcut, 1x1 widget and automation intents.</string>
+    <string name="about_changes">Added in this fork: floating bubble with size, colour, icon, opacity and edge snap; long press menu (search, copy text, translate, QR); on-device text and QR reading; a choice of search engine with a local history; the bubble returns after a reboot and hides inside chosen apps; complete Arabic, specific failure messages, diagnostics, shortcut, 1x1 widget and automation intents.</string>
     <string name="about_source">Source code</string>
 </resources>
