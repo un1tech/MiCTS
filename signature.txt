@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=MiCTS Bubble, OU=Abdallah, O=un1tech, L=Cairo, C=EG
+V2 Signer: certificate SHA-256 digest: 1ecf2d7ba76d3d39ef0d219172d6e3f4e358bf48bf2762b4795897d10ced1c66
+V2 Signer: certificate SHA-1 digest: 4dcab6eacac39097de4360a8663b86a19c3ce5f8
+V2 Signer: certificate MD5 digest: f525c5265d2744eff2b5351f2e31de31
