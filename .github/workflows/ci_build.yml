@@ -13,6 +13,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -85,3 +88,23 @@ jobs:
         with:
           path: ${{ env.VISTrigger_APK_PATH }}
           name: VISTrigger_${{ env.NAME_SUFFIX }}
+
+      - name: Publish signed APK to dist branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          APK="${{ env.MiCTS_APK_PATH }}"
+          if [ -z "$APK" ]; then echo "no APK"; exit 1; fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p /tmp/dist
+          cp "$APK" /tmp/dist/MiCTSBubble.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" > /tmp/dist/signature.txt
+          echo "commit=${GITHUB_SHA}" >> /tmp/dist/build-info.txt
+          cd /tmp/dist
+          git init -q
+          git checkout -q -b dist
+          git config user.name 'github-actions'
+          git config user.email 'actions@github.com'
+          git add -A
+          git commit -q -m "APK ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" dist:dist
