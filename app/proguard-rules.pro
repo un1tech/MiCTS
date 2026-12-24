@@ -19,10 +19,9 @@
 
 -repackageclasses
 -allowaccessmodification
-# ML Kit: the recognisers are loaded through reflection inside the library.
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_text** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_barcode** { *; }
--dontwarn com.google.mlkit.**
--dontwarn com.google.android.gms.**
+# Tesseract: the Java class names are the JNI entry points, so they must not be renamed.
+-keep class com.googlecode.tesseract.android.** { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+-keep class com.google.zxing.** { *; }

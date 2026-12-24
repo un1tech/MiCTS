@@ -28,6 +28,11 @@ android {
         versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Tesseract ships native code; keep the two ARM ABIs phones use and leave x86 out.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
@@ -107,8 +112,8 @@ dependencies {
     implementation(libs.libxposed.service)
     implementation(libs.hiddenapibypass)
 
-    // On-device text and QR reading; the models are bundled so it works with no network.
-    implementation(libs.mlkit.text.latin)
-    implementation(libs.mlkit.text.arabic)
-    implementation(libs.mlkit.barcode)
+    // On-device text and QR reading: Tesseract with the Arabic and English models bundled in the
+    // assets, and ZXing for codes. Nothing leaves the phone and no network is needed.
+    implementation(libs.tess.two)
+    implementation(libs.zxing.core)
 }

@@ -228,7 +228,7 @@ class OcrService : Service() {
         if (mode == MODE_QR) {
             TextExtractor.decodeCode(crop) { value -> onResult(value, isCode = true) }
         } else {
-            TextExtractor.recognize(crop) { text -> onResult(text, isCode = false) }
+            TextExtractor.recognize(this, crop) { text -> onResult(text, isCode = false) }
         }
     }
 

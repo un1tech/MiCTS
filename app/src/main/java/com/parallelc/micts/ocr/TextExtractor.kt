@@ -1,79 +1,87 @@
 package com.parallelc.micts.ocr
 
+import android.content.Context
 import android.graphics.Bitmap
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.arabic.ArabicTextRecognizerOptions
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import android.os.Handler
+import android.os.Looper
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.googlecode.tesseract.android.TessBaseAPI
+import java.io.File
+import java.io.FileOutputStream
 
 /**
- * Text and QR recognition that runs entirely on the phone: the bundled ML Kit models need no
- * network and nothing is uploaded.
+ * Text and code reading that runs entirely on the phone: Tesseract with the Arabic and English
+ * models bundled in the app, and ZXing for QR codes. No network, nothing uploaded.
  */
 object TextExtractor {
 
-    private var latin: TextRecognizer? = null
-    private var arabic: TextRecognizer? = null
+    private const val LANGUAGES = "ara+eng"
+    private var engine: TessBaseAPI? = null
 
-    private fun latinClient(): TextRecognizer =
-        latin ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { latin = it }
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private fun arabicClient(): TextRecognizer =
-        arabic ?: TextRecognition.getClient(ArabicTextRecognizerOptions.Builder().build()).also { arabic = it }
+    @Synchronized
+    private fun engine(context: Context): TessBaseAPI? {
+        engine?.let { return it }
+        val dataDir = File(context.filesDir, "tessdata")
+        if (!dataDir.exists() && !dataDir.mkdirs()) return null
+        copyModel(context, "ara.traineddata", File(dataDir, "ara.traineddata"))
+        copyModel(context, "eng.traineddata", File(dataDir, "eng.traineddata"))
+        val created = TessBaseAPI()
+        val ready = runCatching { created.init(context.filesDir.absolutePath, LANGUAGES) }.getOrDefault(false)
+        if (!ready) {
+            runCatching { created.end() }
+            return null
+        }
+        runCatching { created.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO) }
+        engine = created
+        return created
+    }
 
-    /** Reads the text in the picture with both the Latin and the Arabic model and keeps the fuller one. */
-    fun recognize(bitmap: Bitmap, onResult: (String?) -> Unit) {
-        val image = InputImage.fromBitmap(bitmap, 0)
-        val results = arrayOfNulls<String>(2)
-        var pending = 2
-
-        fun finish(index: Int, text: String?) {
-            results[index] = text
-            pending -= 1
-            if (pending == 0) {
-                val latinText = results[0]?.trim().orEmpty()
-                val arabicText = results[1]?.trim().orEmpty()
-                val best = when {
-                    latinText.isEmpty() && arabicText.isEmpty() -> null
-                    arabicText.isEmpty() -> latinText
-                    latinText.isEmpty() -> arabicText
-                    arabicText.length > latinText.length -> arabicText
-                    else -> latinText
-                }
-                onResult(best)
+    private fun copyModel(context: Context, name: String, target: File) {
+        if (target.exists() && target.length() > 0L) return
+        runCatching {
+            context.assets.open("tessdata/$name").use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
             }
         }
+    }
 
-        runCatching {
-            latinClient().process(image)
-                .addOnSuccessListener { finish(0, it.text) }
-                .addOnFailureListener { finish(0, null) }
-            arabicClient().process(image)
-                .addOnSuccessListener { finish(1, it.text) }
-                .addOnFailureListener { finish(1, null) }
-        }.onFailure {
-            finish(0, null)
-            finish(1, null)
-        }
+    /** Reads the text in the picture off the main thread and returns it there. */
+    fun recognize(context: Context, bitmap: Bitmap, onResult: (String?) -> Unit) {
+        val appContext = context.applicationContext
+        Thread {
+            val text = runCatching {
+                val api = engine(appContext) ?: return@runCatching null
+                synchronized(this) {
+                    api.clear()
+                    api.setImage(bitmap)
+                    api.getUTF8Text()?.trim()
+                }
+            }.getOrNull()
+            mainHandler.post { onResult(text?.takeIf { it.isNotEmpty() }) }
+        }.start()
     }
 
     /** Reads the first QR code or barcode in the picture. */
     fun decodeCode(bitmap: Bitmap, onResult: (String?) -> Unit) {
-        val options = BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
-            .build()
-        val scanner = BarcodeScanning.getClient(options)
-        runCatching {
-            scanner.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { codes ->
-                    val value = codes.firstNotNullOfOrNull { it.rawValue }
-                    onResult(value)
-                }
-                .addOnFailureListener { onResult(null) }
-        }.onFailure { onResult(null) }
+        Thread {
+            val value = runCatching {
+                val width = bitmap.width
+                val height = bitmap.height
+                val pixels = IntArray(width * height)
+                bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+                val source = RGBLuminanceSource(width, height, pixels)
+                val binary = BinaryBitmap(HybridBinarizer(source))
+                val reader = MultiFormatReader()
+                val hints = mapOf(DecodeHintType.TRY_HARDER to true)
+                reader.decode(binary, hints)?.text?.trim()
+            }.getOrNull()
+            mainHandler.post { onResult(value?.takeIf { it.isNotEmpty() }) }
+        }.start()
     }
 }

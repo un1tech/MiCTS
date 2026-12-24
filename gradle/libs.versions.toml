@@ -2,9 +2,8 @@
 accompanist-drawablepainter = "0.37.3"
 agp = "9.1.0"
 hiddenapibypass = "6.1"
-mlkit-barcode = "17.3.0"
-mlkit-text-arabic = "16.0.1"
-mlkit-text-latin = "16.0.1"
+tess-two = "9.1.0"
+zxing = "3.5.3"
 kotlin = "2.3.20"
 material = "1.13.0"
 xposed-api = "101.0.1"
@@ -16,9 +15,8 @@ animation-core-android = "1.10.6"
 animation-android = "1.10.6"
 
 [libraries]
-mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkit-barcode" }
-mlkit-text-arabic = { group = "com.google.mlkit", name = "text-recognition-arabic", version.ref = "mlkit-text-arabic" }
-mlkit-text-latin = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkit-text-latin" }
+tess-two = { group = "com.rmtheis", name = "tess-two", version.ref = "tess-two" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenapibypass" }
 libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "xposed-api" }
 libxposed-service = { group = "io.github.libxposed", name = "service", version.ref = "xposed-service" }
